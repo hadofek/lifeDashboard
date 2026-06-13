@@ -1,0 +1,1900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Life Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:         oklch(8.5% 0.008 255);
+  --surface:    oklch(12%  0.008 255);
+  --surface-2:  oklch(16%  0.007 255);
+  --border:     oklch(22%  0.007 255);
+  --border-sub: oklch(17%  0.007 255);
+  --text:       oklch(91%  0.005 255);
+  --text-2:     oklch(62%  0.006 255);
+  --text-3:     oklch(40%  0.006 255);
+  --accent:     oklch(76%  0.010 220);
+  --danger:     oklch(63%  0.160  22);
+  --danger-dim: oklch(63%  0.160  22 / 0.12);
+  --ok:         oklch(67%  0.110 145);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  min-height: 100vh;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* ── Header ─────────────────────────────────────── */
+header {
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+}
+.logo {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: 0.01em;
+}
+.countdown {
+  font-size: 0.78rem;
+  color: var(--text-3);
+  cursor: pointer;
+  transition: color 0.15s;
+  font-variant-numeric: tabular-nums;
+}
+.countdown:hover { color: var(--text-2); }
+
+/* ── Tab bar ─────────────────────────────────────── */
+.tab-bar {
+  display: flex;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tab-bar::-webkit-scrollbar { display: none; }
+.tab-btn {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-3);
+  padding: 11px 14px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-family: inherit;
+  white-space: nowrap;
+  transition: color 0.15s, border-color 0.15s;
+  margin-bottom: -1px;
+}
+.tab-btn:hover { color: var(--text-2); }
+.tab-btn.active { color: var(--text); border-bottom-color: var(--accent); }
+.tab-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
+
+/* ── Tab content ─────────────────────────────────── */
+.tab-content { display: none; padding: 28px 24px; max-width: 960px; margin: 0 auto; animation: fadein 0.14s ease; }
+.tab-content.active { display: block; }
+@keyframes fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ── Sections ────────────────────────────────────── */
+.section { margin-bottom: 32px; }
+.section-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 2px;
+}
+
+/* ── Stat row ────────────────────────────────────── */
+.stat-row {
+  display: flex;
+  padding: 20px 0 28px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 28px;
+}
+.stat-col {
+  flex: 1;
+  padding: 0 24px;
+}
+.stat-col:first-child { padding-left: 0; }
+.stat-col:last-child { padding-right: 0; }
+.stat-col + .stat-col { border-left: 1px solid var(--border); }
+.stat-domain {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-bottom: 8px;
+}
+.stat-value {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.stat-meta { font-size: 0.8rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.stat-streak { font-size: 0.75rem; color: var(--text-3); margin-top: 3px; }
+
+/* ── Activity rows ───────────────────────────────── */
+.activity-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--border-sub);
+  font-size: 0.875rem;
+}
+.activity-row:last-child { border-bottom: none; }
+.activity-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text-3); flex-shrink: 0; }
+.activity-label { flex: 1; color: var(--text-2); }
+.activity-hours { color: var(--text-3); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.activity-date { color: var(--text-3); font-size: 0.78rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ── Topic progress ──────────────────────────────── */
+.topic-progress-row {
+  display: grid;
+  grid-template-columns: 1fr 80px 36px;
+  gap: 12px;
+  align-items: center;
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--border-sub);
+  font-size: 0.82rem;
+}
+.topic-progress-row:last-child { border-bottom: none; }
+.tp-name { color: var(--text-2); }
+.tp-bar-wrap { height: 2px; background: var(--border); border-radius: 2px; }
+.tp-bar-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.5s cubic-bezier(0.4,0,0.2,1); }
+.tp-count { color: var(--text-3); text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ── Segmented control ───────────────────────────── */
+.seg-control {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  width: fit-content;
+  margin-bottom: 24px;
+}
+.seg-btn {
+  background: none;
+  border: none;
+  border-right: 1px solid var(--border);
+  color: var(--text-3);
+  padding: 8px 20px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-family: inherit;
+  font-weight: 500;
+  transition: background 0.12s, color 0.12s;
+  white-space: nowrap;
+}
+.seg-btn:last-child { border-right: none; }
+.seg-btn:hover { background: var(--surface-2); color: var(--text-2); }
+.seg-btn.active { background: var(--surface-2); color: var(--text); }
+.seg-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sub-tab-content { display: none; }
+.sub-tab-content.active { display: block; }
+
+/* ── Form panel ──────────────────────────────────── */
+.form-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px 24px;
+}
+.form-group { margin-bottom: 16px; }
+label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-3);
+  margin-bottom: 5px;
+  letter-spacing: 0.02em;
+}
+input[type="text"],
+input[type="number"],
+input[type="date"],
+input[type="password"],
+select,
+textarea {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 8px 11px;
+  font-size: 0.875rem;
+  font-family: inherit;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+input[type="text"]:hover,
+input[type="number"]:hover,
+input[type="date"]:hover,
+input[type="password"]:hover,
+select:hover,
+textarea:hover { border-color: var(--text-3); }
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px oklch(76% 0.010 220 / 0.18);
+}
+textarea { resize: vertical; min-height: 80px; }
+.form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+
+/* ── Buttons ─────────────────────────────────────── */
+.btn {
+  background: var(--accent);
+  color: var(--bg);
+  border: none;
+  border-radius: 6px;
+  padding: 8px 18px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.btn:hover { opacity: 0.85; }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn-outline {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  border-radius: 6px;
+  padding: 6px 13px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.btn-outline:hover { border-color: var(--text-3); color: var(--text); background: var(--surface-2); }
+.btn-ghost {
+  background: none;
+  border: none;
+  color: var(--text-3);
+  padding: 3px 7px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.78rem;
+  transition: color 0.15s, background 0.15s;
+  border-radius: 4px;
+  line-height: 1.5;
+}
+.btn-ghost:hover { color: var(--danger); background: var(--danger-dim); }
+
+/* ── Exercise rows ───────────────────────────────── */
+#exerciseRows { border-top: 1px solid var(--border-sub); margin-bottom: 4px; }
+.exercise-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-sub);
+}
+.exercise-row input { margin: 0; background: transparent; border: 1px solid transparent; border-radius: 4px; padding: 4px 7px; }
+.exercise-row input:hover { border-color: var(--border); }
+.exercise-row input:focus { border-color: var(--accent); background: var(--surface-2); box-shadow: none; }
+
+/* ── Stats ───────────────────────────────────────── */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 28px; }
+.chart-wrap { position: relative; height: 200px; margin-top: 10px; }
+
+/* ── Plan ────────────────────────────────────────── */
+.plan-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; gap: 16px; flex-wrap: wrap; }
+.plan-title { font-size: 0.875rem; font-weight: 600; margin-bottom: 3px; }
+.plan-meta { font-size: 0.78rem; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.plan-date-row { display: flex; align-items: center; gap: 8px; }
+.plan-date-row label { margin: 0; white-space: nowrap; }
+.plan-date-row input { width: 148px; }
+.plan-prog-wrap { height: 2px; background: var(--border); border-radius: 2px; margin-bottom: 24px; }
+.plan-prog-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.5s ease; }
+.week-block { margin-bottom: 20px; }
+.week-head {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--border);
+}
+.topic-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 4px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border-sub);
+  font-size: 0.875rem;
+  user-select: none;
+  transition: background 0.1s;
+  border-radius: 4px;
+}
+.topic-row:last-child { border-bottom: none; }
+.topic-row:hover { background: var(--surface-2); }
+.topic-row input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+.topic-row.done > span { text-decoration: line-through; color: var(--text-3); }
+
+/* ── Goals list ─────────────────────────────────── */
+.goal-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 6px;
+  border-bottom: 1px solid var(--border-sub);
+  cursor: pointer;
+  transition: background 0.1s;
+  border-radius: 4px;
+}
+.goal-card:last-child { border-bottom: none; }
+.goal-card:hover { background: var(--surface-2); }
+.goal-card-name { font-size: 0.875rem; font-weight: 600; }
+.goal-card-meta { font-size: 0.78rem; color: var(--text-3); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+/* ── Plan items ──────────────────────────────────── */
+.plan-item { border-bottom: 1px solid var(--border-sub); }
+.plan-item:last-child { border-bottom: none; }
+.plan-item-hours { color: var(--text-3); font-size: 0.78rem; margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.sub-items { padding-left: 28px; }
+.sub-item-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 4px;
+  font-size: 0.82rem;
+  border-bottom: 1px solid var(--border-sub);
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.1s;
+  border-radius: 4px;
+}
+.sub-item-row:last-child { border-bottom: none; }
+.sub-item-row:hover { background: var(--surface-2); }
+.sub-item-row.done > span { text-decoration: line-through; color: var(--text-3); }
+.sub-item-row input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+.adapt-reason { font-size: 0.75rem; color: var(--text-3); padding: 3px 4px 7px 32px; font-style: italic; }
+.new-goal-steps { display: none; }
+.new-goal-steps.active { display: block; }
+
+/* ── Chord tags ──────────────────────────────────── */
+.chord-tag {
+  display: inline-block;
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.78rem;
+  margin: 2px 3px;
+  font-weight: 500;
+}
+
+/* ── AI Chat ─────────────────────────────────────── */
+.chat-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  height: clamp(220px, 40vh, 360px);
+  overflow-y: auto;
+  padding: 14px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.chat-msg {
+  max-width: 78%;
+  padding: 9px 13px;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  word-break: break-word;
+  white-space: pre-wrap;
+  border: 1px solid var(--border);
+}
+.chat-msg.user { background: var(--surface-2); margin-left: auto; border-radius: 10px 3px 10px 10px; }
+.chat-msg.ai { background: var(--surface); color: var(--text-2); margin-right: auto; border-color: var(--border-sub); border-radius: 3px 10px 10px 10px; }
+.chat-input-row { display: flex; gap: 8px; }
+.chat-input-row input { flex: 1; min-width: 0; }
+.typing-indicator { display: flex; align-items: center; gap: 5px; padding: 9px 13px; background: var(--surface); border: 1px solid var(--border-sub); border-radius: 10px; width: fit-content; }
+.typing-dot { width: 6px; height: 6px; background: var(--text-3); border-radius: 50%; animation: blink 1.2s infinite; }
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes blink { 0%,80%,100%{opacity:0.2} 40%{opacity:1} }
+.quick-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.quick-btn {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  padding: 6px 13px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-family: inherit;
+  font-weight: 500;
+  transition: border-color 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+.quick-btn:hover { color: var(--text); border-color: var(--text-3); }
+.api-row { display: flex; gap: 8px; margin-top: 10px; margin-bottom: 10px; align-items: flex-end; }
+.api-row input { flex: 1; min-width: 0; }
+
+/* ── Toast ───────────────────────────────────────── */
+#toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(56px);
+  background: var(--text);
+  color: var(--bg);
+  padding: 7px 15px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  z-index: 9999;
+  transition: transform 0.22s cubic-bezier(0.34, 1.1, 0.64, 1), opacity 0.22s;
+  opacity: 0;
+  pointer-events: none;
+}
+#toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+#toast.error { background: var(--danger); color: oklch(96% 0.01 22); }
+
+/* ── Misc ────────────────────────────────────────── */
+.empty { text-align: center; color: var(--text-3); padding: 28px 16px; font-size: 0.82rem; }
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ── Responsive ──────────────────────────────────── */
+@media (max-width: 600px) {
+  .tab-btn { padding: 10px 10px; font-size: 0.8rem; }
+  .tab-content { padding: 16px 14px; }
+  .stat-row { flex-direction: column; gap: 0; }
+  .stat-col { padding: 16px 0 !important; border-left: none !important; }
+  .stat-col:first-child { padding-top: 0 !important; }
+  .stat-col + .stat-col { border-top: 1px solid var(--border); }
+  .stats-grid { grid-template-columns: 1fr; }
+  .exercise-row { grid-template-columns: 1fr 1fr 1fr auto; grid-template-rows: auto auto; }
+  .exercise-row .ex-name { grid-column: 1 / -1; }
+  .api-row { flex-direction: column; }
+  .chat-box { height: clamp(180px, 35vh, 280px); }
+  .seg-control { width: 100%; }
+  .seg-btn { flex: 1; text-align: center; }
+  .plan-header { flex-direction: column; }
+  .topic-progress-row { grid-template-columns: 1fr 60px 30px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Life Dashboard</div>
+  <div class="countdown" id="examBadge" onclick="showTab('plan', document.querySelector('[data-tab=plan]'))">Loading...</div>
+</header>
+
+<nav class="tab-bar">
+  <button class="tab-btn active" data-tab="overview" onclick="showTab('overview', this)">Overview</button>
+  <button class="tab-btn" data-tab="update" onclick="showTab('update', this)">Daily Update</button>
+  <button class="tab-btn" data-tab="stats" onclick="showTab('stats', this)">Statistics</button>
+  <button class="tab-btn" data-tab="plan" onclick="showTab('plan', this)">Plan</button>
+  <button class="tab-btn" data-tab="ai" onclick="showTab('ai', this)">AI Coach</button>
+</nav>
+
+<!-- OVERVIEW -->
+<div class="tab-content active" id="tab-overview">
+  <div class="stat-row" id="statCards"></div>
+  <div class="section">
+    <div class="section-label">Recent Activity</div>
+    <div id="recentActivity"></div>
+  </div>
+  <div class="section">
+    <div class="section-label">Goals Progress</div>
+    <div id="mathTopicsProgress"></div>
+  </div>
+</div>
+
+<!-- DAILY UPDATE -->
+<div class="tab-content" id="tab-update">
+  <div id="updateContainer"></div>
+</div>
+
+<!-- STATISTICS -->
+<div class="tab-content" id="tab-stats">
+  <div id="statsContainer"></div>
+</div>
+
+<!-- PLAN -->
+<div class="tab-content" id="tab-plan">
+  <div id="planContainer"></div>
+</div>
+
+<!-- AI COACH -->
+<div class="tab-content" id="tab-ai">
+  <div class="section" style="margin-bottom:24px">
+    <div class="section-label">API Key</div>
+    <div class="api-row">
+      <input type="password" id="apiKeyInput" placeholder="Anthropic API key">
+      <button class="btn" onclick="saveApiKey()">Save</button>
+    </div>
+    <p style="font-size:0.75rem;color:var(--text-3)">Stored in localStorage. Sent only to Anthropic.</p>
+  </div>
+  <div class="section">
+    <div class="section-label">Personal Coach</div>
+    <div class="quick-btns" style="margin-top:12px">
+      <button class="quick-btn" onclick="sendQuick('Give me a summary of my progress this week')">Weekly summary</button>
+      <button class="quick-btn" onclick="sendQuick('What should I focus on today?')">What to do today</button>
+      <button class="quick-btn" onclick="sendQuick('Give me a study plan for tomorrow')">Plan for tomorrow</button>
+      <button class="quick-btn" onclick="sendQuick('What are my weak points?')">Weak points</button>
+    </div>
+    <div class="chat-box" id="chatBox">
+      <div class="chat-msg ai">I'm your personal coach. I can give advice, answer questions about your progress — and I can create or update goals and plans directly. Just ask.</div>
+    </div>
+    <div id="attachPreview" style="display:none;margin-bottom:8px;padding:6px 10px;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;align-items:center;gap:8px;font-size:0.78rem;color:var(--text-2)">
+      <span id="attachName"></span>
+      <button class="btn-ghost" onclick="clearAttachment()" style="padding:2px 6px;margin-left:auto;line-height:1">&times;</button>
+    </div>
+    <input type="file" id="fileAttach" style="display:none" accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,text/plain,.md" onchange="onFileSelected(this)">
+    <div class="chat-input-row">
+      <button class="btn-outline" onclick="document.getElementById('fileAttach').click()" style="padding:7px 11px;flex-shrink:0" title="Attach file">+</button>
+      <input type="text" id="chatInput" placeholder="Ask your coach..." onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="btn" onclick="sendChat()">Send</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ====== DATA ======
+const STORE_KEY = 'lifeDashboard';
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return {
+    meta: { examDate: null },
+    math: { sessions: [] },
+    guitar: { sessions: [], chords: [], songs: [] },
+    fitness: { workouts: [] },
+    plan: { completedTopics: {} },
+    goals: [],
+    settings: { anthropicKey: '' }
+  };
+}
+function saveData(d) { localStorage.setItem(STORE_KEY, JSON.stringify(d)); }
+let appData = loadData();
+
+
+// ====== UTILS ======
+function today() { return new Date().toISOString().split('T')[0]; }
+
+function weekKey(dateStr) {
+  const d = new Date(dateStr);
+  const jan1 = new Date(d.getFullYear(), 0, 1);
+  return d.getFullYear() + '-W' + String(Math.ceil(((d - jan1) / 86400000 + jan1.getDay() + 1) / 7)).padStart(2, '0');
+}
+
+function getLast8Weeks() {
+  const weeks = [];
+  const now = new Date();
+  for (let i = 7; i >= 0; i--) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - i * 7);
+    weeks.push(weekKey(d.toISOString().split('T')[0]));
+  }
+  return weeks;
+}
+
+function getWeekLabel(wk) { return 'Wk ' + wk.split('-W')[1]; }
+
+function calcStreak(sessions) {
+  if (!sessions.length) return 0;
+  const dates = [...new Set(sessions.map(s => s.date))].sort().reverse();
+  let streak = 0, cur = new Date(today());
+  for (const d of dates) {
+    const dd = new Date(d);
+    const diff = Math.round((cur - dd) / 86400000);
+    if (diff <= 1) { streak++; cur = dd; }
+    else break;
+  }
+  return streak;
+}
+
+function totalHours(sessions) {
+  return sessions.reduce((a, s) => a + (parseFloat(s.hours) || 0), 0);
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+function showToast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = isError ? 'error' : '';
+  void t.offsetWidth;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function streakText(n) {
+  if (n === 0) return '\u2014';
+  return n + '-day streak';
+}
+
+// ====== TABS ======
+function showTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (name === 'overview') renderOverview();
+  if (name === 'update') renderDailyUpdate();
+  if (name === 'stats') renderStats();
+  if (name === 'plan') renderPlan();
+}
+
+function showSubTab(name, btn) {
+  document.querySelectorAll('.sub-tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.seg-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('subtab-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+// ====== OVERVIEW ======
+function renderOverview() {
+  appData = loadData();
+  const goals = appData.goals || [];
+
+  if (!goals.length) {
+    document.getElementById('statCards').innerHTML = '<div style="padding:20px 0;color:var(--text-3);font-size:0.82rem">No goals yet.</div>';
+    document.getElementById('recentActivity').innerHTML = '<div class="empty">No activity yet.</div>';
+    document.getElementById('mathTopicsProgress').innerHTML = '';
+    updateExamBadge();
+    return;
+  }
+
+  document.getElementById('statCards').innerHTML = goals.map(g => {
+    const sessions = g.sessions || [];
+    const hrs    = totalHours(sessions).toFixed(1);
+    const streak = calcStreak(sessions);
+    const done   = countGoalDone(g);
+    const total  = countGoalItems(g);
+    const diff   = g.dueDate ? Math.ceil((new Date(g.dueDate) - new Date()) / 86400000) : null;
+    const dStr   = diff === null ? '' : diff < 0 ? 'overdue' : diff + 'd left';
+    return `<div class="stat-col">
+      <div class="stat-domain">${g.name}</div>
+      <div class="stat-value">${hrs}h</div>
+      <div class="stat-meta">${sessions.length} sessions &middot; ${done}/${total} done</div>
+      <div class="stat-streak">${[dStr, streakText(streak)].filter(Boolean).join(' &middot; ')}</div>
+    </div>`;
+  }).join('');
+
+  const allActs = goals.flatMap(g =>
+    (g.sessions || []).map(s => ({ date: s.date, label: g.name + (s.topic ? ' \u2014 ' + s.topic : ''), hours: s.hours }))
+  ).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
+
+  document.getElementById('recentActivity').innerHTML = allActs.length
+    ? allActs.map(a => `
+        <div class="activity-row">
+          <div class="activity-dot"></div>
+          <span class="activity-label">${a.label}</span>
+          <span class="activity-hours">${a.hours}h</span>
+          <span class="activity-date">${a.date}</span>
+        </div>`).join('')
+    : '<div class="empty">No activity yet.</div>';
+
+  document.getElementById('mathTopicsProgress').innerHTML = goals.map(g => {
+    const done  = countGoalDone(g);
+    const total = countGoalItems(g);
+    const pct   = total ? Math.round(done / total * 100) : 0;
+    return `<div class="topic-progress-row">
+      <div class="tp-name">${g.name}</div>
+      <div class="tp-bar-wrap"><div class="tp-bar-fill" style="width:${pct}%"></div></div>
+      <div class="tp-count">${pct}%</div>
+    </div>`;
+  }).join('');
+
+  updateExamBadge();
+}
+
+function updateExamBadge() {
+  const badge = document.getElementById('examBadge');
+  const goals = appData.goals || [];
+  const upcoming = goals
+    .filter(g => g.dueDate)
+    .map(g => ({ name: g.name, diff: Math.ceil((new Date(g.dueDate) - new Date()) / 86400000) }))
+    .filter(g => g.diff >= 0)
+    .sort((a, b) => a.diff - b.diff)[0];
+  if (!upcoming) { badge.textContent = goals.length ? 'All goals past' : ''; return; }
+  badge.textContent = upcoming.diff === 0 ? upcoming.name + ' — today' : upcoming.diff + 'd — ' + upcoming.name;
+}
+
+// ====== DAILY UPDATE ======
+let updateGoalId = null;
+
+function renderDailyUpdate() {
+  appData = loadData();
+  const container = document.getElementById('updateContainer');
+  const goals = appData.goals || [];
+
+  if (!goals.length) {
+    container.innerHTML = `<div class="empty" style="padding-top:40px">No goals yet. <a href="#" onclick="showTab('plan', document.querySelector('[data-tab=plan]')); return false;" style="color:var(--accent)">Create one in Plan.</a></div>`;
+    return;
+  }
+
+  if (!updateGoalId || !goals.find(g => g.id === updateGoalId)) updateGoalId = goals[0].id;
+  const goal = goals.find(g => g.id === updateGoalId);
+
+  const topicOptions = (goal.plan || []).flatMap(w =>
+    (w.items || []).flatMap(i =>
+      (i.subItems && i.subItems.length) ? i.subItems.map(si => si.title) : [i.title]
+    )
+  );
+
+  let html = `<div class="seg-control" style="margin-bottom:24px">`;
+  goals.forEach(g => {
+    html += `<button class="seg-btn${g.id === updateGoalId ? ' active' : ''}" onclick="switchUpdateGoal('${g.id}')">${g.name}</button>`;
+  });
+  html += `</div>
+  <div class="form-panel">
+    <form onsubmit="submitSession(event,'${goal.id}')">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="sessionDate" value="${today()}" required>
+        </div>
+        <div class="form-group">
+          <label>Hours</label>
+          <input type="number" id="sessionHours" min="0.25" max="12" step="0.25" placeholder="1.5" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Topic</label>
+        <select id="sessionTopic">
+          <option value="">— Select topic —</option>
+          ${topicOptions.map(t => `<option>${t}</option>`).join('')}
+          <option value="General">General / Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea id="sessionNotes" placeholder="What did you work on? What was hard? What clicked?"></textarea>
+      </div>
+      <button type="submit" class="btn">Save</button>
+    </form>
+  </div>`;
+
+  container.innerHTML = html;
+}
+
+function switchUpdateGoal(id) { updateGoalId = id; renderDailyUpdate(); }
+
+function submitSession(e, goalId) {
+  e.preventDefault();
+  const date  = document.getElementById('sessionDate').value;
+  const hours = parseFloat(document.getElementById('sessionHours').value);
+  const topic = document.getElementById('sessionTopic').value;
+  const notes = document.getElementById('sessionNotes').value;
+  if (!date || !hours) { showToast('Date and hours required.', true); return; }
+  const goal = appData.goals.find(g => g.id === goalId); if (!goal) return;
+  if (!goal.sessions) goal.sessions = [];
+  goal.sessions.push({ id: uid(), date, hours, topic, notes });
+  saveData(appData);
+  document.getElementById('sessionHours').value = '';
+  document.getElementById('sessionTopic').value = '';
+  document.getElementById('sessionNotes').value = '';
+  showToast('Saved.');
+}
+
+function initDates() {}
+
+// ====== GOALS / PLAN ======
+let planView = 'list';
+let currentGoalId = null;
+let newGoalDraft = {};
+let newGoalStep = 1;
+
+function countGoalItems(goal) {
+  let n = 0;
+  (goal.plan || []).forEach(w => (w.items || []).forEach(i => {
+    n += (i.subItems && i.subItems.length) ? i.subItems.length : 1;
+  }));
+  return n;
+}
+
+function countGoalDone(goal) {
+  let n = 0;
+  (goal.plan || []).forEach(w => (w.items || []).forEach(i => {
+    if (i.subItems && i.subItems.length) n += i.subItems.filter(s => s.status === 'done').length;
+    else if (i.status === 'done') n++;
+  }));
+  return n;
+}
+
+function renderPlan() {
+  appData = loadData();
+  if (!appData.goals) appData.goals = [];
+  const container = document.getElementById('planContainer');
+  if (planView === 'list') renderGoalList(container);
+  else if (planView === 'new') renderNewGoalForm(container);
+  else if (planView === 'detail' && currentGoalId) {
+    const goal = appData.goals.find(g => g.id === currentGoalId);
+    if (goal) renderGoalDetail(container, goal);
+    else { planView = 'list'; renderGoalList(container); }
+  }
+  else if (planView === 'edit' && currentGoalId) {
+    const goal = appData.goals.find(g => g.id === currentGoalId);
+    if (goal) renderEditGoalForm(container, goal);
+    else { planView = 'list'; renderGoalList(container); }
+  }
+}
+
+function renderGoalList(container) {
+  const goals = appData.goals || [];
+  let html = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+    <div style="font-size:0.78rem;color:var(--text-3)">${goals.length} goal${goals.length !== 1 ? 's' : ''}</div>
+    <button class="btn" onclick="startNewGoal()">+ New goal</button>
+  </div>`;
+  if (!goals.length) {
+    html += '<div class="empty">No goals yet.</div>';
+  } else {
+    html += goals.map(g => {
+      const total = countGoalItems(g);
+      const done  = countGoalDone(g);
+      const pct   = total ? Math.round(done / total * 100) : 0;
+      const diff  = g.dueDate ? Math.ceil((new Date(g.dueDate) - new Date()) / 86400000) : null;
+      const dStr  = diff === null ? 'no due date' : diff < 0 ? 'overdue' : diff === 0 ? 'due today' : diff + 'd left';
+      return `<div class="goal-card" onclick="openGoal('${g.id}')">
+        <div style="flex:1;min-width:0">
+          <div class="goal-card-name">${g.name}</div>
+          <div class="goal-card-meta">${dStr} &middot; ${done}/${total} done</div>
+          <div class="plan-prog-wrap" style="margin-top:7px;margin-bottom:0">
+            <div class="plan-prog-fill" style="width:${pct}%"></div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+          <div style="color:var(--text-3);font-size:0.75rem">${pct}%</div>
+          <button class="btn-ghost" onclick="event.stopPropagation();editGoal('${g.id}')" style="padding:3px 9px">Edit</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  container.innerHTML = html;
+}
+
+function openGoal(id) { currentGoalId = id; planView = 'detail'; renderPlan(); }
+function backToGoalList() { planView = 'list'; currentGoalId = null; renderPlan(); }
+function startNewGoal() { newGoalDraft = {}; newGoalStep = 1; planView = 'new'; renderPlan(); }
+
+function renderNewGoalForm(container) {
+  if (newGoalStep === 1) {
+    container.innerHTML = `
+      <div style="margin-bottom:16px"><button class="btn-ghost" onclick="backToGoalList()">← Back</button></div>
+      <div class="section-label">New Goal — 1 of 2</div>
+      <div class="form-panel" style="margin-top:12px">
+        <div class="form-group">
+          <label>Goal name</label>
+          <input type="text" id="ngName" placeholder="e.g. Math — Bagrut" value="${newGoalDraft.name || ''}">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Due date</label>
+            <input type="date" id="ngDue" value="${newGoalDraft.dueDate || ''}">
+          </div>
+          <div class="form-group">
+            <label>Hours / week available</label>
+            <input type="number" id="ngHours" min="1" max="60" step="0.5" placeholder="e.g. 10" value="${newGoalDraft.hoursPerWeek || ''}">
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:8px">
+          <button class="btn" onclick="newGoalNext1()">Continue →</button>
+        </div>
+      </div>`;
+  } else if (newGoalStep === 2) {
+    container.innerHTML = `
+      <div style="margin-bottom:16px"><button class="btn-ghost" onclick="newGoalBack()">← Back</button></div>
+      <div class="section-label">New Goal — 2 of 2</div>
+      <div class="form-panel" style="margin-top:12px">
+        <div class="form-group">
+          <label>What are your weak points or struggles in this area?</label>
+          <textarea id="ngWeak" placeholder="e.g. chain rule always trips me up, trig identities feel unclear">${newGoalDraft.weakPoints || ''}</textarea>
+        </div>
+        <div class="form-group">
+          <label>What are your strong points?</label>
+          <textarea id="ngStrong" placeholder="e.g. algebra feels solid, I'm comfortable with basic geometry">${newGoalDraft.strongPoints || ''}</textarea>
+        </div>
+        <div class="form-group">
+          <label>Anything else to know? (optional)</label>
+          <textarea id="ngCtx" placeholder="e.g. I studied this before but forgot most of it, I learn best with examples">${newGoalDraft.context || ''}</textarea>
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:8px">
+          <button class="btn" onclick="generateGoalPlan()">Generate plan →</button>
+        </div>
+      </div>`;
+  } else if (newGoalStep === 'generating') {
+    container.innerHTML = `
+      <div style="text-align:center;padding:64px 20px">
+        <div class="typing-indicator" style="margin:0 auto;width:fit-content">
+          <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+        </div>
+        <div style="font-size:0.82rem;color:var(--text-3);margin-top:16px">Generating your plan…</div>
+      </div>`;
+  }
+}
+
+function newGoalNext1() {
+  const name = document.getElementById('ngName').value.trim();
+  const dueDate = document.getElementById('ngDue').value;
+  const hrs = parseFloat(document.getElementById('ngHours').value);
+  if (!name) { showToast('Enter a goal name.', true); return; }
+  if (!dueDate) { showToast('Enter a due date.', true); return; }
+  if (!hrs || hrs < 0.5) { showToast('Enter hours per week.', true); return; }
+  newGoalDraft = { ...newGoalDraft, name, dueDate, hoursPerWeek: hrs };
+  newGoalStep = 2;
+  renderPlan();
+}
+
+function newGoalBack() { newGoalStep = 1; renderPlan(); }
+
+async function generateGoalPlan() {
+  newGoalDraft.weakPoints  = document.getElementById('ngWeak').value.trim();
+  newGoalDraft.strongPoints= document.getElementById('ngStrong').value.trim();
+  newGoalDraft.context     = document.getElementById('ngCtx').value.trim();
+  const apiKey = appData.settings.anthropicKey;
+  if (!apiKey) { showToast('Add an API key in AI Coach first.', true); return; }
+  newGoalStep = 'generating';
+  renderPlan();
+
+  const weeksAvail = Math.max(1, Math.ceil((new Date(newGoalDraft.dueDate) - new Date()) / (7 * 86400000)));
+  const totalHrs   = weeksAvail * newGoalDraft.hoursPerWeek;
+
+  const prompt = `You are a personal learning coach. Create a detailed, personalized plan.
+
+Goal: ${newGoalDraft.name}
+Due date: ${newGoalDraft.dueDate} (${weeksAvail} weeks away)
+Hours/week available: ${newGoalDraft.hoursPerWeek}h (~${totalHrs}h total)
+Weak points: ${newGoalDraft.weakPoints || 'not specified'}
+Strong points: ${newGoalDraft.strongPoints || 'not specified'}
+Additional context: ${newGoalDraft.context || 'none'}
+
+Build a week-by-week plan. Allocate more hours to weak topics and break them into sub-items. Allocate less to strong topics (or mark as quick review). Each week's hours should roughly match the hours/week available.
+
+Return ONLY valid JSON, no other text:
+{
+  "plan": [
+    {
+      "id": "w1",
+      "title": "Week 1: Title",
+      "items": [
+        { "id": "w1i1", "title": "Topic name", "hours": 2.5, "status": "not_started", "subItems": [] }
+      ]
+    }
+  ]
+}
+
+For weak topics, populate subItems: [{ "id": "w1i1s1", "title": "Sub-topic", "hours": 0.5, "status": "not_started" }]
+Keep all titles under 60 chars. All statuses are "not_started".`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 4096, messages: [{ role: 'user', content: prompt }] })
+    });
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error.message);
+    const text = data.content[0].text;
+    let planJson;
+    try { const m = text.match(/\{[\s\S]*\}/); planJson = JSON.parse(m ? m[0] : text); }
+    catch(e) { throw new Error('Could not parse plan from AI response.'); }
+
+    const goal = {
+      id: uid(),
+      name: newGoalDraft.name,
+      dueDate: newGoalDraft.dueDate,
+      hoursPerWeek: newGoalDraft.hoursPerWeek,
+      weakPoints: newGoalDraft.weakPoints,
+      strongPoints: newGoalDraft.strongPoints,
+      context: newGoalDraft.context,
+      createdAt: today(),
+      plan: planJson.plan
+    };
+    if (!appData.goals) appData.goals = [];
+    appData.goals.push(goal);
+    saveData(appData);
+    currentGoalId = goal.id;
+    planView = 'detail';
+    newGoalStep = 1;
+    newGoalDraft = {};
+    renderPlan();
+    showToast('Plan generated.');
+  } catch(err) {
+    newGoalStep = 2;
+    renderPlan();
+    showToast('Error: ' + err.message, true);
+  }
+}
+
+function renderGoalDetail(container, goal) {
+  const total = countGoalItems(goal);
+  const done  = countGoalDone(goal);
+  const pct   = total ? Math.round(done / total * 100) : 0;
+  const diff  = goal.dueDate ? Math.ceil((new Date(goal.dueDate) - new Date()) / 86400000) : null;
+  const dStr  = diff === null ? 'no due date' : diff < 0 ? 'overdue' : diff === 0 ? 'due today' : diff + ' days left';
+
+  let html = `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+      <button class="btn-ghost" onclick="backToGoalList()">← Goals</button>
+      <div style="flex:1"></div>
+      <button class="btn-outline" onclick="editGoal('${goal.id}')">Edit goal</button>
+      <button class="btn-outline" onclick="adaptGoalPlan('${goal.id}')">Adapt plan from recent sessions</button>
+    </div>
+    <div class="plan-header">
+      <div>
+        <div class="plan-title">${goal.name}</div>
+        <div class="plan-meta">${dStr} &middot; ${goal.hoursPerWeek}h/week &middot; ${done}/${total} done (${pct}%)</div>
+      </div>
+    </div>
+    <div class="plan-prog-wrap"><div class="plan-prog-fill" style="width:${pct}%"></div></div>`;
+
+  (goal.plan || []).forEach(week => {
+    html += `<div class="week-block"><div class="week-head">${week.title}</div>`;
+    (week.items || []).forEach(item => {
+      const hasSubs = item.subItems && item.subItems.length > 0;
+      const isDone  = item.status === 'done';
+      if (hasSubs) {
+        const subDone = item.subItems.filter(s => s.status === 'done').length;
+        html += `<div class="plan-item">
+          <div class="topic-row" style="cursor:default">
+            <span style="font-weight:500">${item.title}</span>
+            <span class="plan-item-hours">${item.hours}h &middot; ${subDone}/${item.subItems.length}</span>
+          </div>`;
+        if (item.adaptationReason) {
+          html += `<div class="adapt-reason">Broken down: ${item.adaptationReason}</div>`;
+        }
+        html += `<div class="sub-items">${item.subItems.map(si => `
+          <div class="sub-item-row${si.status === 'done' ? ' done' : ''}" onclick="toggleSubItem('${goal.id}','${week.id}','${item.id}','${si.id}')">
+            <input type="checkbox" ${si.status === 'done' ? 'checked' : ''} onclick="event.stopPropagation();toggleSubItem('${goal.id}','${week.id}','${item.id}','${si.id}')">
+            <span>${si.title}</span>
+            <span class="plan-item-hours">${si.hours}h</span>
+          </div>`).join('')}
+        </div></div>`;
+      } else {
+        html += `<div class="plan-item">
+          <div class="topic-row${isDone ? ' done' : ''}" onclick="toggleGoalItem('${goal.id}','${week.id}','${item.id}')">
+            <input type="checkbox" ${isDone ? 'checked' : ''} onclick="event.stopPropagation();toggleGoalItem('${goal.id}','${week.id}','${item.id}')">
+            <span>${item.title}</span>
+            <span class="plan-item-hours">${item.hours}h</span>
+          </div>
+        </div>`;
+      }
+    });
+    html += `</div>`;
+  });
+  html += `<div id="adaptPlanResult"></div>`;
+
+  // Chat section
+  const history = goalChatHistory[goal.id] || [];
+  html += `
+    <div class="section" style="margin-top:36px">
+      <div class="section-label">Plan Coach</div>
+      <div class="chat-box" id="goalChatBox" style="margin-top:12px">
+        ${history.length === 0
+          ? `<div class="chat-msg ai">I know your full plan for <strong>${goal.name}</strong>. Ask me anything — what to focus on today, how to break down a topic, how to adjust the schedule, anything.</div>`
+          : history.map(m => `<div class="chat-msg ${m.role === 'user' ? 'user' : 'ai'}">${m.role === 'user' ? m.content : m.content.replace(/</g,'&lt;')}</div>`).join('')
+        }
+      </div>
+      <div class="chat-input-row">
+        <input type="text" id="goalChatInput" placeholder="Ask about your plan…" onkeydown="if(event.key==='Enter')sendGoalChat('${goal.id}')">
+        <button class="btn" onclick="sendGoalChat('${goal.id}')">Send</button>
+      </div>
+    </div>`;
+
+  container.innerHTML = html;
+  const box = document.getElementById('goalChatBox');
+  if (box) box.scrollTop = box.scrollHeight;
+}
+
+function editGoal(id) { currentGoalId = id; planView = 'edit'; renderPlan(); }
+
+function renderEditGoalForm(container, goal) {
+  container.innerHTML = `
+    <div style="margin-bottom:16px"><button class="btn-ghost" onclick="openGoal('${goal.id}')">← Back</button></div>
+    <div class="section-label">Edit Goal</div>
+    <div class="form-panel" style="margin-top:12px">
+      <div class="form-group">
+        <label>Goal name</label>
+        <input type="text" id="egName" value="${goal.name}">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Due date</label>
+          <input type="date" id="egDue" value="${goal.dueDate || ''}">
+        </div>
+        <div class="form-group">
+          <label>Hours / week available</label>
+          <input type="number" id="egHours" min="1" max="60" step="0.5" value="${goal.hoursPerWeek || ''}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Weak points</label>
+        <textarea id="egWeak">${goal.weakPoints || ''}</textarea>
+      </div>
+      <div class="form-group">
+        <label>Strong points</label>
+        <textarea id="egStrong">${goal.strongPoints || ''}</textarea>
+      </div>
+      <div class="form-group">
+        <label>Additional context</label>
+        <textarea id="egCtx">${goal.context || ''}</textarea>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;flex-wrap:wrap;gap:8px">
+        <button class="btn-ghost" onclick="deleteGoal('${goal.id}')" style="color:var(--danger)">Delete goal</button>
+        <div style="display:flex;gap:8px">
+          <button class="btn-outline" onclick="saveGoalEdits('${goal.id}')">Save changes</button>
+          <button class="btn" onclick="regenGoalPlan('${goal.id}')">Regenerate plan →</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function saveGoalEdits(goalId) {
+  const goal = appData.goals.find(g => g.id === goalId); if (!goal) return;
+  const name = document.getElementById('egName').value.trim();
+  if (!name) { showToast('Goal name required.', true); return; }
+  goal.name        = name;
+  goal.dueDate     = document.getElementById('egDue').value || null;
+  goal.hoursPerWeek= parseFloat(document.getElementById('egHours').value) || goal.hoursPerWeek;
+  goal.weakPoints  = document.getElementById('egWeak').value.trim();
+  goal.strongPoints= document.getElementById('egStrong').value.trim();
+  goal.context     = document.getElementById('egCtx').value.trim();
+  saveData(appData);
+  planView = 'detail';
+  renderPlan();
+  showToast('Saved.');
+}
+
+async function regenGoalPlan(goalId) {
+  const goal = appData.goals.find(g => g.id === goalId); if (!goal) return;
+  const name = document.getElementById('egName').value.trim();
+  if (!name) { showToast('Goal name required.', true); return; }
+  goal.name        = name;
+  goal.dueDate     = document.getElementById('egDue').value || null;
+  goal.hoursPerWeek= parseFloat(document.getElementById('egHours').value) || goal.hoursPerWeek;
+  goal.weakPoints  = document.getElementById('egWeak').value.trim();
+  goal.strongPoints= document.getElementById('egStrong').value.trim();
+  goal.context     = document.getElementById('egCtx').value.trim();
+  const apiKey = appData.settings.anthropicKey;
+  if (!apiKey) { showToast('Add an API key in AI Coach first.', true); return; }
+
+  const container = document.getElementById('planContainer');
+  container.innerHTML = `
+    <div style="text-align:center;padding:64px 20px">
+      <div class="typing-indicator" style="margin:0 auto;width:fit-content">
+        <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+      </div>
+      <div style="font-size:0.82rem;color:var(--text-3);margin-top:16px">Regenerating plan…</div>
+    </div>`;
+
+  const weeksAvail = goal.dueDate ? Math.max(1, Math.ceil((new Date(goal.dueDate) - new Date()) / (7 * 86400000))) : 12;
+  const totalHrs   = weeksAvail * (goal.hoursPerWeek || 10);
+
+  const prompt = `You are a personal learning coach. Create a detailed, personalized plan.
+
+Goal: ${goal.name}
+Due date: ${goal.dueDate || 'not set'} (${weeksAvail} weeks away)
+Hours/week available: ${goal.hoursPerWeek}h (~${totalHrs}h total)
+Weak points: ${goal.weakPoints || 'not specified'}
+Strong points: ${goal.strongPoints || 'not specified'}
+Additional context: ${goal.context || 'none'}
+
+Build a week-by-week plan. Allocate more hours to weak topics and break them into sub-items. Allocate less to strong topics. Each week's hours should roughly match hours/week available.
+
+Return ONLY valid JSON, no other text:
+{
+  "plan": [
+    {
+      "id": "w1",
+      "title": "Week 1: Title",
+      "items": [
+        { "id": "w1i1", "title": "Topic name", "hours": 2.5, "status": "not_started", "subItems": [] }
+      ]
+    }
+  ]
+}
+
+For weak topics, populate subItems: [{ "id": "w1i1s1", "title": "Sub-topic", "hours": 0.5, "status": "not_started" }]
+Keep all titles under 60 chars. All statuses are "not_started".`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 4096, messages: [{ role: 'user', content: prompt }] })
+    });
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error.message);
+    const text = data.content[0].text;
+    let planJson;
+    try { const m = text.match(/\{[\s\S]*\}/); planJson = JSON.parse(m ? m[0] : text); }
+    catch(e) { throw new Error('Could not parse plan.'); }
+    goal.plan = planJson.plan;
+    saveData(appData);
+    planView = 'detail';
+    renderPlan();
+    showToast('Plan regenerated.');
+  } catch(err) {
+    planView = 'edit';
+    renderPlan();
+    showToast('Error: ' + err.message, true);
+  }
+}
+
+function deleteGoal(goalId) {
+  if (!confirm('Delete this goal? This cannot be undone.')) return;
+  appData.goals = appData.goals.filter(g => g.id !== goalId);
+  delete goalChatHistory[goalId];
+  saveData(appData);
+  planView = 'list';
+  currentGoalId = null;
+  renderPlan();
+  showToast('Goal deleted.');
+}
+
+// ====== GOAL CHAT ======
+const goalChatHistory = {};
+
+function buildGoalSystemPrompt(goal) {
+  const total = countGoalItems(goal);
+  const done  = countGoalDone(goal);
+  const diff  = goal.dueDate ? Math.ceil((new Date(goal.dueDate) - new Date()) / 86400000) : null;
+  const planText = (goal.plan || []).map(w =>
+    w.title + ':\n' + (w.items || []).map(i => {
+      const statusIcon = i.status === 'done' ? '✓' : '○';
+      if (i.subItems && i.subItems.length) {
+        const subDone = i.subItems.filter(s => s.status === 'done').length;
+        return `  ${statusIcon} ${i.title} (${i.hours}h, ${subDone}/${i.subItems.length} sub-items done):\n` +
+          i.subItems.map(s => `    ${s.status === 'done' ? '✓' : '○'} ${s.title} (${s.hours}h)`).join('\n');
+      }
+      return `  ${statusIcon} ${i.title} (${i.hours}h)`;
+    }).join('\n')
+  ).join('\n\n');
+
+  return `You are a personal learning coach helping with the following goal.
+
+Goal: ${goal.name}
+Due date: ${goal.dueDate || 'not set'}${diff !== null ? ' (' + diff + ' days left)' : ''}
+Hours/week available: ${goal.hoursPerWeek}h
+Weak points: ${goal.weakPoints || 'not specified'}
+Strong points: ${goal.strongPoints || 'not specified'}
+${goal.context ? 'Context: ' + goal.context : ''}
+Progress: ${done}/${total} items done
+
+Current plan:
+${planText}
+
+Give specific, practical advice based on the actual plan state. Reference specific topics and hours. Be concise and direct.`;
+}
+
+async function sendGoalChat(goalId) {
+  const goal = appData.goals.find(g => g.id === goalId); if (!goal) return;
+  const input = document.getElementById('goalChatInput');
+  const text = input.value.trim(); if (!text) return;
+  const apiKey = appData.settings.anthropicKey;
+  if (!apiKey) { showToast('Add an API key in AI Coach first.', true); return; }
+
+  input.value = '';
+  if (!goalChatHistory[goalId]) goalChatHistory[goalId] = [];
+  goalChatHistory[goalId].push({ role: 'user', content: text });
+
+  const box = document.getElementById('goalChatBox');
+
+  // Append user message
+  const uDiv = document.createElement('div');
+  uDiv.className = 'chat-msg user';
+  uDiv.textContent = text;
+  box.appendChild(uDiv);
+
+  // Typing indicator
+  const typing = document.createElement('div');
+  typing.className = 'typing-indicator';
+  typing.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+  box.appendChild(typing);
+  box.scrollTop = box.scrollHeight;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1024,
+        system: buildGoalSystemPrompt(goal),
+        messages: goalChatHistory[goalId]
+      })
+    });
+    const data = await resp.json();
+    typing.remove();
+    if (data.error) throw new Error(data.error.message);
+    const reply = data.content[0].text;
+    goalChatHistory[goalId].push({ role: 'assistant', content: reply });
+    const aDiv = document.createElement('div');
+    aDiv.className = 'chat-msg ai';
+    aDiv.textContent = reply;
+    box.appendChild(aDiv);
+    box.scrollTop = box.scrollHeight;
+  } catch(err) {
+    typing.remove();
+    showToast('Error: ' + err.message, true);
+  }
+}
+
+function toggleGoalItem(goalId, weekId, itemId) {
+  const goal = appData.goals.find(g => g.id === goalId); if (!goal) return;
+  const week = goal.plan.find(w => w.id === weekId);     if (!week) return;
+  const item = week.items.find(i => i.id === itemId);    if (!item) return;
+  item.status = item.status === 'done' ? 'not_started' : 'done';
+  saveData(appData); renderPlan();
+}
+
+function toggleSubItem(goalId, weekId, itemId, subId) {
+  const goal = appData.goals.find(g => g.id === goalId); if (!goal) return;
+  const week = goal.plan.find(w => w.id === weekId);     if (!week) return;
+  const item = week.items.find(i => i.id === itemId);    if (!item || !item.subItems) return;
+  const sub  = item.subItems.find(s => s.id === subId);  if (!sub) return;
+  sub.status = sub.status === 'done' ? 'not_started' : 'done';
+  item.status = item.subItems.every(s => s.status === 'done') ? 'done' : 'in_progress';
+  saveData(appData); renderPlan();
+}
+
+async function adaptGoalPlan(goalId) {
+  const goal = appData.goals.find(g => g.id === goalId);
+  if (!goal) return;
+  const apiKey = appData.settings.anthropicKey;
+  if (!apiKey) { showToast('Add an API key in AI Coach first.', true); return; }
+
+  const notes = (appData.goals || []).flatMap(g =>
+    (g.sessions || []).filter(s => s.notes).map(s => ({ date: s.date, domain: g.name, topic: s.topic, notes: s.notes }))
+  ).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15);
+
+  if (!notes.length) { showToast('No session notes found to adapt from.', true); return; }
+
+  const resultEl = document.getElementById('adaptPlanResult');
+  if (resultEl) resultEl.innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;padding:16px 0;color:var(--text-3);font-size:0.82rem">
+      <div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>
+      Analyzing sessions…
+    </div>`;
+
+  const planSummary = (goal.plan || []).map(w =>
+    w.title + ':\n' + (w.items || []).map(i =>
+      '  - ' + i.id + ': ' + i.title + ' (' + i.status + ')' +
+      (i.subItems && i.subItems.length ? ' [already has ' + i.subItems.length + ' sub-items]' : '')
+    ).join('\n')
+  ).join('\n');
+
+  const notesText = notes.map(n => `[${n.date}] ${n.domain}${n.topic ? ' — ' + n.topic : ''}: ${n.notes}`).join('\n');
+
+  const prompt = `You are a personal learning coach adapting a study plan based on session notes.
+
+Goal: ${goal.name}
+Current plan:
+${planSummary}
+
+Recent session notes:
+${notesText}
+
+Based on the notes, identify which plan items need to be broken into smaller sub-topics (because the user is struggling), and why.
+
+Return ONLY valid JSON:
+{
+  "adaptations": [
+    {
+      "weekId": "w1",
+      "itemId": "w1i1",
+      "reason": "Brief reason",
+      "subItems": [
+        { "id": "w1i1s1", "title": "Sub-topic", "hours": 0.5, "status": "not_started" }
+      ]
+    }
+  ]
+}
+
+Only include items that genuinely need breakdown based on the notes. If nothing needs adapting, return { "adaptations": [] }.`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 2048, messages: [{ role: 'user', content: prompt }] })
+    });
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error.message);
+    const text = data.content[0].text;
+    let adaptJson;
+    try { const m = text.match(/\{[\s\S]*\}/); adaptJson = JSON.parse(m ? m[0] : text); }
+    catch(e) { throw new Error('Could not parse adaptation.'); }
+
+    if (!adaptJson.adaptations || !adaptJson.adaptations.length) {
+      if (resultEl) resultEl.innerHTML = '<div style="padding:12px 0;font-size:0.82rem;color:var(--text-3)">No adaptations needed based on recent sessions.</div>';
+      return;
+    }
+    let count = 0;
+    adaptJson.adaptations.forEach(ad => {
+      const week = goal.plan.find(w => w.id === ad.weekId); if (!week) return;
+      const item = week.items.find(i => i.id === ad.itemId); if (!item) return;
+      if (!item.subItems || !item.subItems.length) {
+        item.subItems = ad.subItems;
+        item.adaptationReason = ad.reason;
+        count++;
+      }
+    });
+    saveData(appData);
+    renderPlan();
+    if (count) showToast(count + ' topic' + (count !== 1 ? 's' : '') + ' broken down.');
+    else showToast('Topics already broken down — no changes made.');
+  } catch(err) {
+    if (resultEl) resultEl.innerHTML = '';
+    showToast('Error: ' + err.message, true);
+  }
+}
+
+// ====== STATS CHARTS ======
+const chartInstances = {};
+function destroyChart(id) {
+  if (chartInstances[id]) { chartInstances[id].destroy(); delete chartInstances[id]; }
+}
+
+function buildWeeklyHours(sessions) {
+  const weeks = getLast8Weeks();
+  const map = {};
+  weeks.forEach(w => map[w] = 0);
+  sessions.forEach(s => {
+    const wk = weekKey(s.date);
+    if (map[wk] !== undefined) map[wk] += parseFloat(s.hours) || 0;
+  });
+  return { labels: weeks.map(getWeekLabel), data: weeks.map(w => parseFloat(map[w].toFixed(2))) };
+}
+
+const C_BAR   = '#8f9aa8';
+const C_LINE  = '#8f9aa8';
+const C_OK    = '#5a9e7a';
+const C_ERR   = '#b55858';
+
+const CHART_OPTS = {
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { display: false } },
+  scales: {
+    x: {
+      ticks: { color: '#454a50', font: { size: 10 } },
+      grid:  { color: 'rgba(255,255,255,0.04)' },
+      border:{ color: 'rgba(255,255,255,0.06)' }
+    },
+    y: {
+      ticks: { color: '#454a50' },
+      grid:  { color: 'rgba(255,255,255,0.04)' },
+      border:{ color: 'rgba(255,255,255,0.06)' },
+      beginAtZero: true
+    }
+  }
+};
+
+function makeBarChart(id, labels, data, color, label) {
+  destroyChart(id);
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  chartInstances[id] = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ label, data, backgroundColor: color + '55', borderColor: color, borderWidth: 1.5, borderRadius: 4 }] },
+    options: CHART_OPTS
+  });
+}
+
+function makeLineChart(id, labels, data, color, label) {
+  destroyChart(id);
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  chartInstances[id] = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets: [{ label, data, borderColor: color, backgroundColor: color + '18', borderWidth: 2, fill: true, tension: 0.4, pointBackgroundColor: color, pointRadius: 3 }] },
+    options: CHART_OPTS
+  });
+}
+
+function renderStats() {
+  appData = loadData();
+  const goals = appData.goals || [];
+  const container = document.getElementById('statsContainer');
+
+  Object.keys(chartInstances).forEach(id => destroyChart(id));
+
+  if (!goals.length) {
+    container.innerHTML = '<div class="empty" style="padding-top:40px">No goals yet.</div>';
+    return;
+  }
+
+  let html = '<div class="stats-grid">';
+  goals.forEach(g => {
+    html += `<div class="section">
+      <div class="section-label">${g.name} — Weekly Hours</div>
+      <div class="chart-wrap"><canvas id="chart-${g.id}"></canvas></div>
+    </div>`;
+  });
+  html += '</div>';
+  container.innerHTML = html;
+
+  goals.forEach(g => {
+    const wh = buildWeeklyHours(g.sessions || []);
+    makeBarChart('chart-' + g.id, wh.labels, wh.data, C_BAR, 'Hours');
+  });
+}
+
+// ====== AI COACH ======
+let chatHistory = [];
+let pendingAttachment = null;
+
+function onFileSelected(input) {
+  const file = input.files[0]; if (!file) return;
+  if (file.size > 10 * 1024 * 1024) { showToast('File too large. Max 10MB.', true); input.value = ''; return; }
+  const reader = new FileReader();
+  if (file.type.startsWith('text/') || file.name.endsWith('.md')) {
+    reader.onload = e => {
+      pendingAttachment = { kind: 'text', content: e.target.result, name: file.name };
+      showAttachPreview(file.name);
+    };
+    reader.readAsText(file);
+  } else {
+    reader.onload = e => {
+      pendingAttachment = { kind: 'file', base64: e.target.result.split(',')[1], mediaType: file.type, name: file.name };
+      showAttachPreview(file.name);
+    };
+    reader.readAsDataURL(file);
+  }
+  input.value = '';
+}
+
+function showAttachPreview(name) {
+  const el = document.getElementById('attachPreview');
+  document.getElementById('attachName').textContent = name;
+  el.style.display = 'flex';
+}
+
+function clearAttachment() {
+  pendingAttachment = null;
+  document.getElementById('attachPreview').style.display = 'none';
+}
+
+function saveApiKey() {
+  appData.settings.anthropicKey = document.getElementById('apiKeyInput').value.trim();
+  saveData(appData);
+  showToast('Saved.');
+}
+
+// ====== AI TOOLS ======
+const AI_TOOLS = [
+  {
+    name: 'create_goal',
+    description: 'Create a new goal with a complete personalized week-by-week plan. Call this when the user asks to create a goal, set up a plan, or start tracking something new. You must generate the full plan yourself based on the conversation context.',
+    input_schema: {
+      type: 'object',
+      required: ['name', 'dueDate', 'hoursPerWeek', 'plan'],
+      properties: {
+        name: { type: 'string', description: 'Goal name, e.g. "Math — Bagrut" or "Guitar"' },
+        dueDate: { type: 'string', description: 'Due date YYYY-MM-DD. Calculate from what the user said (today is ' + today() + ').' },
+        hoursPerWeek: { type: 'number', description: 'Hours/week the user can dedicate' },
+        weakPoints: { type: 'string' },
+        strongPoints: { type: 'string' },
+        context: { type: 'string' },
+        plan: {
+          type: 'array',
+          description: 'Week-by-week plan you generate. Each week total hours ≈ hoursPerWeek. Break weak topics into subItems.',
+          items: {
+            type: 'object',
+            required: ['id', 'title', 'items'],
+            properties: {
+              id: { type: 'string', description: '"w1", "w2", ...' },
+              title: { type: 'string', description: '"Week 1: Topic"' },
+              items: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  required: ['id', 'title', 'hours', 'status', 'subItems'],
+                  properties: {
+                    id: { type: 'string', description: '"w1i1", "w1i2", ...' },
+                    title: { type: 'string' },
+                    hours: { type: 'number' },
+                    status: { type: 'string', enum: ['not_started'] },
+                    subItems: {
+                      type: 'array',
+                      items: {
+                        type: 'object',
+                        required: ['id', 'title', 'hours', 'status'],
+                        properties: {
+                          id: { type: 'string' },
+                          title: { type: 'string' },
+                          hours: { type: 'number' },
+                          status: { type: 'string', enum: ['not_started'] }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    name: 'update_goal',
+    description: 'Update an existing goal — change its name, due date, hours/week, or replace the plan. Use when the user asks to modify or regenerate an existing plan.',
+    input_schema: {
+      type: 'object',
+      required: ['goalId'],
+      properties: {
+        goalId: { type: 'string' },
+        name: { type: 'string' },
+        dueDate: { type: 'string' },
+        hoursPerWeek: { type: 'number' },
+        weakPoints: { type: 'string' },
+        strongPoints: { type: 'string' },
+        plan: { type: 'array', description: 'Full replacement plan (same structure as create_goal). Only include if regenerating.' }
+      }
+    }
+  }
+];
+
+function executeTool(name, input) {
+  appData = loadData();
+  if (!appData.goals) appData.goals = [];
+
+  if (name === 'create_goal') {
+    const goal = {
+      id: uid(), name: input.name, dueDate: input.dueDate || null,
+      hoursPerWeek: input.hoursPerWeek || 5,
+      weakPoints: input.weakPoints || '', strongPoints: input.strongPoints || '',
+      context: input.context || '', createdAt: today(), sessions: [],
+      plan: input.plan || []
+    };
+    appData.goals.push(goal);
+    saveData(appData);
+    return { success: true, goalId: goal.id, goalName: goal.name, weeksInPlan: goal.plan.length };
+  }
+
+  if (name === 'update_goal') {
+    const goal = appData.goals.find(g => g.id === input.goalId);
+    if (!goal) return { success: false, error: 'Goal not found. Available: ' + appData.goals.map(g => g.id + ' (' + g.name + ')').join(', ') };
+    if (input.name !== undefined) goal.name = input.name;
+    if (input.dueDate !== undefined) goal.dueDate = input.dueDate;
+    if (input.hoursPerWeek !== undefined) goal.hoursPerWeek = input.hoursPerWeek;
+    if (input.weakPoints !== undefined) goal.weakPoints = input.weakPoints;
+    if (input.strongPoints !== undefined) goal.strongPoints = input.strongPoints;
+    if (input.plan !== undefined) goal.plan = input.plan;
+    saveData(appData);
+    return { success: true, goalName: goal.name };
+  }
+
+  return { success: false, error: 'Unknown tool: ' + name };
+}
+
+async function callClaudeAPI(messages) {
+  const apiKey = appData.settings.anthropicKey;
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 4096,
+      system: buildSystemPrompt(),
+      tools: AI_TOOLS,
+      messages
+    })
+  });
+  return resp.json();
+}
+
+function buildSystemPrompt() {
+  appData = loadData();
+  const goals = appData.goals || [];
+  const goalsSummary = goals.length
+    ? goals.map(g => {
+        const sessions = g.sessions || [];
+        const hrs  = totalHours(sessions).toFixed(1);
+        const done = countGoalDone(g), total = countGoalItems(g);
+        const diff = g.dueDate ? Math.ceil((new Date(g.dueDate) - new Date()) / 86400000) : null;
+        const recent = sessions.slice(-3).map(s => s.topic || 'general').join(', ') || 'none';
+        return `- ${g.name} (id: ${g.id}): ${hrs}h logged, ${sessions.length} sessions, ${done}/${total} plan items done${diff !== null ? ', ' + diff + 'd left' : ''}, recent: ${recent}`;
+      }).join('\n')
+    : 'None yet.';
+
+  return `You are a personal life coach with the ability to create and update goals directly in the user's dashboard.
+
+Today: ${today()}
+Current goals:
+${goalsSummary}
+
+When the user asks to create a plan or set up a goal, use the create_goal tool — generate the full plan yourself, don't just describe it.
+When the user asks to modify an existing goal or plan, use the update_goal tool with the correct goalId.
+For advice, analysis, or questions, just reply in text.
+Be concise and direct.`;
+}
+
+function appendMessage(role, text) {
+  const box = document.getElementById('chatBox');
+  const div = document.createElement('div');
+  div.className = 'chat-msg ' + (role === 'user' ? 'user' : 'ai');
+  div.textContent = text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function showTyping() {
+  const box = document.getElementById('chatBox');
+  const div = document.createElement('div');
+  div.className = 'typing-indicator';
+  div.id = 'typingIndicator';
+  div.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function hideTyping() {
+  const el = document.getElementById('typingIndicator');
+  if (el) el.remove();
+}
+
+async function sendMessage(text) {
+  const att = pendingAttachment;
+  if (!text.trim() && !att) return;
+  const apiKey = appData.settings.anthropicKey;
+  if (!apiKey) { showToast('Add an API key first.', true); return; }
+  clearAttachment();
+
+  // Build content
+  let apiContent, displayText = text.trim();
+  if (att) {
+    displayText = (text.trim() ? text.trim() + ' ' : '') + '[' + att.name + ']';
+    if (att.kind === 'text') {
+      apiContent = [{ type: 'text', text: '[File: ' + att.name + ']\n\n' + att.content + (text.trim() ? '\n\n' + text.trim() : '') }];
+    } else if (att.mediaType.startsWith('image/')) {
+      apiContent = [
+        { type: 'image', source: { type: 'base64', media_type: att.mediaType, data: att.base64 } },
+        { type: 'text', text: text.trim() || 'What can you tell me about this?' }
+      ];
+    } else if (att.mediaType === 'application/pdf') {
+      apiContent = [
+        { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: att.base64 } },
+        { type: 'text', text: text.trim() || 'Please analyse this document.' }
+      ];
+    } else {
+      apiContent = text.trim() || '[Attached: ' + att.name + ']';
+    }
+  } else {
+    apiContent = text.trim();
+  }
+
+  appendMessage('user', displayText);
+  chatHistory.push({ role: 'user', content: apiContent });
+
+  showTyping();
+  try {
+    const data = await callClaudeAPI(chatHistory);
+    hideTyping();
+
+    if (data.error) { appendMessage('ai', 'Error: ' + data.error.message); chatHistory.pop(); return; }
+
+    // Replace attachment content in history with display text
+    if (att) chatHistory[chatHistory.length - 1].content = displayText;
+
+    if (data.stop_reason === 'tool_use') {
+      // Execute each tool call
+      chatHistory.push({ role: 'assistant', content: data.content });
+      const toolResults = [];
+      let anyToolRan = false;
+      for (const block of data.content) {
+        if (block.type === 'tool_use') {
+          const result = executeTool(block.name, block.input);
+          toolResults.push({ type: 'tool_result', tool_use_id: block.id, content: JSON.stringify(result) });
+          anyToolRan = true;
+        }
+      }
+      chatHistory.push({ role: 'user', content: toolResults });
+
+      // Get final reply after tool execution
+      showTyping();
+      const final = await callClaudeAPI(chatHistory);
+      hideTyping();
+      if (final.error) { appendMessage('ai', 'Error: ' + final.error.message); return; }
+      const reply = final.content[0].text;
+      chatHistory.push({ role: 'assistant', content: reply });
+      appendMessage('ai', reply);
+
+      // Refresh whichever tab is open
+      if (anyToolRan) {
+        if (document.getElementById('tab-overview').classList.contains('active')) renderOverview();
+        if (document.getElementById('tab-update').classList.contains('active')) renderDailyUpdate();
+        if (document.getElementById('tab-stats').classList.contains('active')) renderStats();
+        updateExamBadge();
+      }
+    } else {
+      const reply = data.content[0].text;
+      chatHistory.push({ role: 'assistant', content: reply });
+      appendMessage('ai', reply);
+    }
+  } catch(err) {
+    hideTyping();
+    showToast('Network error: ' + err.message, true);
+  }
+}
+
+function sendChat() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  sendMessage(text);
+}
+
+function sendQuick(text) {
+  showTab('ai', document.querySelector('[data-tab="ai"]'));
+  sendMessage(text);
+}
+
+// ====== INIT ======
+document.addEventListener('DOMContentLoaded', () => {
+  renderOverview();
+  const apiKeyEl = document.getElementById('apiKeyInput');
+  if (apiKeyEl && appData.settings.anthropicKey) apiKeyEl.value = appData.settings.anthropicKey;
+});
+</script>
+</body>
+</html>
