@@ -2,8 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Life Dashboard</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a0a0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Life Dashboard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -196,6 +203,93 @@ header {
 .seg-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .sub-tab-content { display: none; }
 .sub-tab-content.active { display: block; }
+.today-subtab { display: none; }
+.today-subtab.active { display: block; }
+
+/* ── Today tracker ───────────────────────────────── */
+.day-state-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+.day-state-meta { font-size: 0.8rem; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.free-banner {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+}
+.free-banner-time { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.free-banner-label { font-size: 0.75rem; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+.nudge-banner {
+  background: var(--danger-dim);
+  border: 1px solid var(--danger);
+  border-radius: 8px;
+  padding: 10px 16px;
+  margin-bottom: 20px;
+  font-size: 0.82rem;
+  color: var(--text-2);
+}
+.suggestion-list { display: flex; flex-direction: column; gap: 8px; }
+.suggestion-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.suggestion-name { font-size: 0.875rem; font-weight: 500; }
+.suggestion-meta { font-size: 0.75rem; color: var(--text-3); margin-top: 2px; }
+.quick-tap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.quick-tap-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  padding: 12px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 500;
+  font-family: inherit;
+  text-align: center;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.quick-tap-btn:hover { border-color: var(--accent); color: var(--text); background: var(--surface-2); }
+.energy-row { display: flex; gap: 6px; align-items: center; margin-bottom: 14px; }
+.energy-row .energy-label { font-size: 0.75rem; color: var(--text-3); margin-right: 4px; }
+.energy-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-3);
+  padding: 4px 11px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-family: inherit;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.energy-btn.active { border-color: var(--accent); color: var(--text); background: var(--surface-2); }
+.timeline-row { display: flex; align-items: baseline; gap: 12px; padding: 7px 4px; border-bottom: 1px solid var(--border-sub); font-size: 0.85rem; }
+.timeline-row:last-child { border-bottom: none; }
+.timeline-time { color: var(--text-3); font-size: 0.78rem; font-variant-numeric: tabular-nums; width: 58px; flex-shrink: 0; }
+.timeline-label { flex: 1; color: var(--text-2); }
+.timeline-row.free .timeline-label { color: var(--text-3); font-style: italic; }
+.timeline-energy { font-size: 0.75rem; color: var(--text-3); }
+.streak-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 20px; margin-bottom: 28px; }
+.streak-card { padding: 0; }
+.streak-value { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.streak-label { font-size: 0.75rem; color: var(--text-3); margin-top: 3px; }
+.week-day-card { border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 10px; }
+.week-day-head { display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 600; margin-bottom: 6px; }
+.week-day-meta { font-size: 0.78rem; color: var(--text-3); }
+.activity-config-row { display: grid; grid-template-columns: 2fr 1fr 90px 70px auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border-sub); }
+.activity-config-row input, .activity-config-row select { margin: 0; padding: 6px 9px; font-size: 0.82rem; }
+.activity-field-label { display: none; }
+@media (max-width: 600px) {
+  .activity-config-row { grid-template-columns: 1fr; gap: 2px; padding-bottom: 14px; }
+  .activity-config-header { display: none; }
+  .activity-field-label { display: block; font-size: 0.7rem; color: var(--text-3); margin-top: 6px; }
+}
 
 /* ── Form panel ──────────────────────────────────── */
 .form-panel {
@@ -496,15 +590,28 @@ textarea { resize: vertical; min-height: 80px; }
 </header>
 
 <nav class="tab-bar">
-  <button class="tab-btn active" data-tab="overview" onclick="showTab('overview', this)">Overview</button>
+  <button class="tab-btn active" data-tab="today" onclick="showTab('today', this)">Today</button>
+  <button class="tab-btn" data-tab="overview" onclick="showTab('overview', this)">Overview</button>
   <button class="tab-btn" data-tab="update" onclick="showTab('update', this)">Daily Update</button>
   <button class="tab-btn" data-tab="stats" onclick="showTab('stats', this)">Statistics</button>
   <button class="tab-btn" data-tab="plan" onclick="showTab('plan', this)">Plan</button>
   <button class="tab-btn" data-tab="ai" onclick="showTab('ai', this)">AI Coach</button>
 </nav>
 
+<!-- TODAY (tracker) -->
+<div class="tab-content active" id="tab-today">
+  <div class="seg-control" id="todaySegControl">
+    <button class="seg-btn active" onclick="showTodaySubTab('log', this)">Log</button>
+    <button class="seg-btn" onclick="showTodaySubTab('weekly', this)">Weekly</button>
+    <button class="seg-btn" onclick="showTodaySubTab('activities', this)">Activities</button>
+  </div>
+  <div class="today-subtab active" id="todaysubtab-log"><div id="todayLogContainer"></div></div>
+  <div class="today-subtab" id="todaysubtab-weekly"><div id="todayWeeklyContainer"></div></div>
+  <div class="today-subtab" id="todaysubtab-activities"><div id="todayActivitiesContainer"></div></div>
+</div>
+
 <!-- OVERVIEW -->
-<div class="tab-content active" id="tab-overview">
+<div class="tab-content" id="tab-overview">
   <div class="stat-row" id="statCards"></div>
   <div class="section">
     <div class="section-label">Recent Activity</div>
@@ -570,11 +677,17 @@ textarea { resize: vertical; min-height: 80px; }
 <script>
 // ====== DATA ======
 const STORE_KEY = 'lifeDashboard';
-function loadData() {
-  try {
-    const raw = localStorage.getItem(STORE_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch(e) {}
+function defaultActivities() {
+  return [
+    { id: uid(), name: 'SAT prep (Reading & Writing)', category: 'SAT', durationMin: 30, priority: 9, priorityUntil: '2026-08-22', priorityAfter: 2 },
+    { id: uid(), name: 'Vocab / reading practice', category: 'Vocab', durationMin: 15, priority: 5, priorityUntil: null, priorityAfter: null },
+    { id: uid(), name: 'Duolingo / language', category: 'Language', durationMin: 5, priority: 4, priorityUntil: null, priorityAfter: null },
+    { id: uid(), name: 'Stock market analysis', category: 'Stocks', durationMin: 30, priority: 5, priorityUntil: null, priorityAfter: null },
+    { id: uid(), name: 'Coding / personal projects', category: 'Coding', durationMin: 30, priority: 6, priorityUntil: null, priorityAfter: null },
+    { id: uid(), name: 'Techno music production', category: 'Music', durationMin: 30, priority: 5, priorityUntil: null, priorityAfter: null }
+  ];
+}
+function defaultData() {
   return {
     meta: { examDate: null },
     math: { sessions: [] },
@@ -582,8 +695,20 @@ function loadData() {
     fitness: { workouts: [] },
     plan: { completedTopics: {} },
     goals: [],
+    tracker: { days: {}, activities: defaultActivities() },
     settings: { anthropicKey: '' }
   };
+}
+function loadData() {
+  let d;
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    d = raw ? JSON.parse(raw) : defaultData();
+  } catch(e) { d = defaultData(); }
+  if (!d.tracker) d.tracker = { days: {}, activities: defaultActivities() };
+  if (!d.tracker.days) d.tracker.days = {};
+  if (!d.tracker.activities) d.tracker.activities = defaultActivities();
+  return d;
 }
 function saveData(d) { localStorage.setItem(STORE_KEY, JSON.stringify(d)); }
 let appData = loadData();
@@ -644,12 +769,438 @@ function streakText(n) {
   return n + '-day streak';
 }
 
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function fmtDur(min) {
+  min = Math.round(min);
+  if (min < 60) return min + 'm';
+  const h = Math.floor(min / 60), m = min % 60;
+  return h + 'h' + (m ? ' ' + m + 'm' : '');
+}
+
+function fmtClock(ts) {
+  return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function dateKeyOffset(n) {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return d.toISOString().split('T')[0];
+}
+
+// ====== TODAY TRACKER ======
+const MILESTONES = [
+  { key: 'work_start',    label: 'Started work',      category: 'Work' },
+  { key: 'work_end',      label: 'Finished work',     category: 'Work' },
+  { key: 'home',          label: 'Got home',          category: 'Home' },
+  { key: 'workout_start', label: 'Started workout',   category: 'Workout' },
+  { key: 'workout_end',   label: 'Finished workout',  category: 'Workout' },
+  { key: 'meal',          label: 'Ate',                category: 'Meal' },
+  { key: 'wind_down',     label: 'Wind-down / sleep', category: 'Sleep' }
+];
+let pendingEnergy = null;
+let todayTickTimer = null;
+
+function getDay(dateKey) {
+  if (!appData.tracker.days[dateKey]) {
+    appData.tracker.days[dateKey] = { startedAt: null, endedAt: null, events: [] };
+  }
+  return appData.tracker.days[dateKey];
+}
+
+function pushEvent(dayRec, partial) {
+  const ev = Object.assign({ id: uid(), ts: new Date().toISOString(), energy: pendingEnergy || null }, partial);
+  dayRec.events.push(ev);
+  pendingEnergy = null;
+  saveData(appData);
+  renderTodayLog();
+}
+
+function startDay() {
+  const dayRec = getDay(today());
+  if (dayRec.startedAt) { showToast('Day already started.', true); return; }
+  dayRec.startedAt = new Date().toISOString();
+  saveData(appData);
+  renderTodayLog();
+  showToast('Day started.');
+}
+
+function endDay() {
+  const dayRec = getDay(today());
+  if (!dayRec.startedAt) { showToast('Start your day first.', true); return; }
+  if (dayRec.endedAt) { showToast('Day already ended.', true); return; }
+  dayRec.endedAt = new Date().toISOString();
+  saveData(appData);
+  renderTodayLog();
+  showToast('Day ended.');
+}
+
+function logMilestone(key) {
+  const dayRec = getDay(today());
+  if (!dayRec.startedAt) { showToast('Start your day first.', true); return; }
+  if (dayRec.endedAt) { showToast('Day already ended.', true); return; }
+  const m = MILESTONES.find(x => x.key === key);
+  pushEvent(dayRec, { kind: 'milestone', label: m.label, category: m.category, milestoneKey: key });
+}
+
+function logCustomEvent() {
+  const input = document.getElementById('customEventInput');
+  const text = input.value.trim();
+  if (!text) return;
+  const dayRec = getDay(today());
+  if (!dayRec.startedAt) { showToast('Start your day first.', true); return; }
+  if (dayRec.endedAt) { showToast('Day already ended.', true); return; }
+  pushEvent(dayRec, { kind: 'custom', label: text, category: null });
+}
+
+function logActivityDone(id) {
+  const dayRec = getDay(today());
+  if (!dayRec.startedAt) { showToast('Start your day first.', true); return; }
+  if (dayRec.endedAt) { showToast('Day already ended.', true); return; }
+  const act = appData.tracker.activities.find(a => a.id === id);
+  if (!act) return;
+  pushEvent(dayRec, { kind: 'activity', label: act.name, category: act.category, activityId: act.id, durationMin: act.durationMin });
+  showToast('Logged: ' + act.name);
+}
+
+function setEnergy(v) {
+  pendingEnergy = pendingEnergy === v ? null : v;
+  renderTodayLog();
+}
+
+function computeFreeMinutes(dayRec) {
+  if (!dayRec || !dayRec.startedAt || dayRec.endedAt) return null;
+  const events = dayRec.events;
+  const lastTs = events.length ? events[events.length - 1].ts : dayRec.startedAt;
+  return Math.max(0, (Date.now() - new Date(lastTs).getTime()) / 60000);
+}
+
+function effectivePriority(a) {
+  if (a.priorityUntil) {
+    return today() <= a.priorityUntil ? a.priority : (a.priorityAfter != null ? a.priorityAfter : a.priority);
+  }
+  return a.priority;
+}
+
+function computeSuggestions(freeMin) {
+  if (freeMin == null) return [];
+  return appData.tracker.activities
+    .filter(a => a.durationMin <= freeMin)
+    .sort((a, b) => effectivePriority(b) - effectivePriority(a) || b.durationMin - a.durationMin)
+    .slice(0, 3);
+}
+
+function renderSuggestionsHTML(freeMin) {
+  if (freeMin == null) return '';
+  const sugg = computeSuggestions(freeMin);
+  if (!sugg.length) return '<div class="empty" style="padding:8px 0">Not enough free time for a suggestion yet.</div>';
+  return sugg.map(a => `
+    <div class="suggestion-card">
+      <div style="flex:1">
+        <div class="suggestion-name">${escapeHtml(a.name)}</div>
+        <div class="suggestion-meta">${escapeHtml(a.category)} &middot; ${a.durationMin}m+ &middot; priority ${effectivePriority(a)}</div>
+      </div>
+      <button class="btn-outline" onclick="logActivityDone('${a.id}')">Log it</button>
+    </div>`).join('');
+}
+
+function pairDurations(events, startKey, endKey) {
+  let total = 0, openTs = null;
+  events.forEach(e => {
+    if (e.milestoneKey === startKey) openTs = e.ts;
+    else if (e.milestoneKey === endKey && openTs) { total += (new Date(e.ts) - new Date(openTs)) / 60000; openTs = null; }
+  });
+  return total;
+}
+
+function computeDaySpanMinutes(dayRec) {
+  if (!dayRec.startedAt) return 0;
+  const end = dayRec.endedAt || new Date().toISOString();
+  return (new Date(end) - new Date(dayRec.startedAt)) / 60000;
+}
+
+function computeCategoryBreakdown(dayRec) {
+  const map = {};
+  function add(cat, min) { if (!cat || !min) return; map[cat] = (map[cat] || 0) + min; }
+  add('Work', pairDurations(dayRec.events, 'work_start', 'work_end'));
+  add('Workout', pairDurations(dayRec.events, 'workout_start', 'workout_end'));
+  dayRec.events.filter(e => e.kind === 'activity').forEach(e => add(e.category || 'Other', e.durationMin || 0));
+  return map;
+}
+
+function buildSummaryHTML(dayRec) {
+  const span = computeDaySpanMinutes(dayRec);
+  const cats = computeCategoryBreakdown(dayRec);
+  const catTotal = Object.values(cats).reduce((a, b) => a + b, 0);
+  const free = Math.max(0, span - catTotal);
+  const doneActs = dayRec.events.filter(e => e.kind === 'activity');
+  const entries = Object.entries(cats).sort((a, b) => b[1] - a[1]);
+  let html = `<div class="section" style="margin-top:8px">
+    <div class="section-label">Day Summary</div>
+    <div class="stat-row">
+      <div class="stat-col" style="padding-left:0">
+        <div class="stat-domain">Day length</div>
+        <div class="stat-value">${fmtDur(span)}</div>
+      </div>
+      <div class="stat-col">
+        <div class="stat-domain">Free time</div>
+        <div class="stat-value">${fmtDur(free)}</div>
+      </div>
+    </div>
+    <div class="section-label">Time by category</div>`;
+  html += entries.length
+    ? entries.map(([cat, min]) => `<div class="activity-row"><div class="activity-dot"></div><span class="activity-label">${escapeHtml(cat)}</span><span class="activity-hours">${fmtDur(min)}</span></div>`).join('')
+    : '<div class="empty">No categorized time.</div>';
+  html += `<div class="section-label" style="margin-top:20px">Activities done</div>`;
+  html += doneActs.length
+    ? doneActs.map(e => `<div class="activity-row"><div class="activity-dot"></div><span class="activity-label">${escapeHtml(e.label)}</span><span class="activity-hours">${fmtClock(e.ts)}</span></div>`).join('')
+    : '<div class="empty">No suggested activities logged.</div>';
+  html += `</div>`;
+  return html;
+}
+
+function buildTimelineHTML(dayRec) {
+  if (!dayRec.startedAt) return '<div class="empty">No day started yet.</div>';
+  const points = [{ ts: dayRec.startedAt, label: 'Day started' }];
+  dayRec.events.forEach(e => points.push(e));
+  if (dayRec.endedAt) points.push({ ts: dayRec.endedAt, label: 'Day ended' });
+  let html = '';
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i];
+    html += `<div class="timeline-row">
+      <div class="timeline-time">${fmtClock(p.ts)}</div>
+      <div class="timeline-label">${escapeHtml(p.label)}${p.durationMin ? ' (' + p.durationMin + 'm)' : ''}</div>
+      ${p.energy ? '<div class="timeline-energy">' + escapeHtml(p.energy) + '</div>' : ''}
+    </div>`;
+    if (i < points.length - 1) {
+      const gap = (new Date(points[i + 1].ts) - new Date(p.ts)) / 60000;
+      if (gap >= 5) html += `<div class="timeline-row free"><div class="timeline-time"></div><div class="timeline-label">free &mdash; ${fmtDur(gap)}</div></div>`;
+    }
+  }
+  return html;
+}
+
+function renderTodayLog() {
+  appData = loadData();
+  if (!appData.tracker) appData.tracker = { days: {}, activities: defaultActivities() };
+  const dayRec = getDay(today());
+  const container = document.getElementById('todayLogContainer');
+  if (!container) return;
+  let html = '';
+
+  if (!dayRec.startedAt) {
+    html += `<div class="day-state-row">
+      <div class="day-state-meta">No day started yet.</div>
+      <button class="btn" onclick="startDay()">Start My Day</button>
+    </div>`;
+  } else if (!dayRec.endedAt) {
+    html += `<div class="day-state-row">
+      <div class="day-state-meta">Started at ${fmtClock(dayRec.startedAt)}</div>
+      <button class="btn-outline" onclick="endDay()">End My Day</button>
+    </div>`;
+  } else {
+    html += `<div class="day-state-row">
+      <div class="day-state-meta">${fmtClock(dayRec.startedAt)} &ndash; ${fmtClock(dayRec.endedAt)} (${fmtDur(computeDaySpanMinutes(dayRec))})</div>
+    </div>`;
+  }
+
+  if (dayRec.startedAt && !dayRec.endedAt) {
+    const freeMin = computeFreeMinutes(dayRec);
+    html += `<div id="nudgeBanner">${freeMin >= 90 ? '<div class="nudge-banner">No event logged in ' + fmtDur(freeMin) + ' &mdash; still on track?</div>' : ''}</div>`;
+    html += `<div class="free-banner">
+      <div class="free-banner-label">Free time</div>
+      <div class="free-banner-time" id="freeBannerTime">${fmtDur(freeMin)} free right now</div>
+      <div class="suggestion-list" id="freeBannerSuggestions" style="margin-top:10px">${renderSuggestionsHTML(freeMin)}</div>
+    </div>`;
+    html += `<div class="energy-row">
+      <span class="energy-label">Tag next event (optional):</span>
+      ${['tired', 'okay', 'sharp'].map(v => `<button class="energy-btn${pendingEnergy === v ? ' active' : ''}" onclick="setEnergy('${v}')">${v}</button>`).join('')}
+    </div>`;
+    html += `<div class="quick-tap-grid">${MILESTONES.map(m => `<button class="quick-tap-btn" onclick="logMilestone('${m.key}')">${m.label}</button>`).join('')}</div>
+    <div class="form-row" style="margin-bottom:24px">
+      <input type="text" id="customEventInput" placeholder="Custom event..." onkeydown="if(event.key==='Enter')logCustomEvent()">
+      <button class="btn-outline" onclick="logCustomEvent()">Log</button>
+    </div>`;
+  } else if (dayRec.endedAt) {
+    html += buildSummaryHTML(dayRec);
+  }
+
+  html += `<div class="section" style="margin-top:24px">
+    <div class="section-label">Timeline</div>
+    <div id="timelineList">${buildTimelineHTML(dayRec)}</div>
+  </div>`;
+
+  container.innerHTML = html;
+}
+
+function tickToday() {
+  const dayRec = appData.tracker.days[today()];
+  const freeEl = document.getElementById('freeBannerTime');
+  if (!freeEl || !dayRec) return;
+  const freeMin = computeFreeMinutes(dayRec);
+  if (freeMin == null) return;
+  freeEl.textContent = fmtDur(freeMin) + ' free right now';
+  const sugWrap = document.getElementById('freeBannerSuggestions');
+  if (sugWrap) sugWrap.innerHTML = renderSuggestionsHTML(freeMin);
+  const nudgeEl = document.getElementById('nudgeBanner');
+  if (nudgeEl) nudgeEl.innerHTML = freeMin >= 90 ? '<div class="nudge-banner">No event logged in ' + fmtDur(freeMin) + ' &mdash; still on track?</div>' : '';
+}
+
+function startTodayTicker() {
+  if (todayTickTimer) return;
+  todayTickTimer = setInterval(tickToday, 30000);
+}
+
+function computeActivityStreak(activityId) {
+  const days = appData.tracker.days;
+  const todayKey = today();
+  const hasToday = !!(days[todayKey] && days[todayKey].events.some(e => e.kind === 'activity' && e.activityId === activityId));
+  const cursor = new Date();
+  if (!hasToday) cursor.setDate(cursor.getDate() - 1);
+  let streak = 0;
+  while (true) {
+    const key = cursor.toISOString().split('T')[0];
+    const rec = days[key];
+    if (rec && rec.events.some(e => e.kind === 'activity' && e.activityId === activityId)) {
+      streak++;
+      cursor.setDate(cursor.getDate() - 1);
+    } else break;
+  }
+  return streak;
+}
+
+function activityWeekCount(activityId) {
+  let n = 0;
+  for (let i = 0; i < 7; i++) {
+    const rec = appData.tracker.days[dateKeyOffset(i)];
+    if (rec) n += rec.events.filter(e => e.kind === 'activity' && e.activityId === activityId).length;
+  }
+  return n;
+}
+
+function workoutAdherence() {
+  let count = 0;
+  for (let i = 0; i < 7; i++) {
+    const rec = appData.tracker.days[dateKeyOffset(i)];
+    if (rec && rec.events.some(e => e.milestoneKey === 'workout_start')) count++;
+  }
+  return count;
+}
+
+function renderTodayWeekly() {
+  appData = loadData();
+  const container = document.getElementById('todayWeeklyContainer');
+  const activities = appData.tracker.activities;
+
+  let html = '<div class="section-label">Streaks</div><div class="streak-grid">';
+  activities.forEach(a => {
+    const streak = computeActivityStreak(a.id);
+    html += `<div class="streak-card">
+      <div class="streak-value">${streak}</div>
+      <div class="streak-label">${escapeHtml(a.name)} &middot; ${streakText(streak)} &middot; ${activityWeekCount(a.id)}x this week</div>
+    </div>`;
+  });
+  html += `<div class="streak-card">
+    <div class="streak-value">${workoutAdherence()}/7</div>
+    <div class="streak-label">Workout adherence (last 7 days)</div>
+  </div>`;
+  html += '</div>';
+
+  html += '<div class="section-label" style="margin-top:8px">Last 7 Days</div>';
+  for (let i = 0; i < 7; i++) {
+    const key = dateKeyOffset(i);
+    const rec = appData.tracker.days[key];
+    if (!rec || !rec.startedAt) {
+      html += `<div class="week-day-card"><div class="week-day-head"><span>${key}</span><span class="week-day-meta">no day logged</span></div></div>`;
+      continue;
+    }
+    const span = computeDaySpanMinutes(rec);
+    const cats = computeCategoryBreakdown(rec);
+    const catStr = Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([c, m]) => `${escapeHtml(c)} ${fmtDur(m)}`).join(' &middot; ') || 'no categorized time';
+    const actCount = rec.events.filter(e => e.kind === 'activity').length;
+    html += `<div class="week-day-card">
+      <div class="week-day-head"><span>${key}</span><span class="week-day-meta">${fmtClock(rec.startedAt)}${rec.endedAt ? ' &ndash; ' + fmtClock(rec.endedAt) : ' (in progress)'} &middot; ${fmtDur(span)}</span></div>
+      <div class="week-day-meta">${catStr} &middot; ${actCount} activit${actCount === 1 ? 'y' : 'ies'} logged</div>
+    </div>`;
+  }
+  container.innerHTML = html;
+}
+
+function activityRowHTML(a) {
+  return `<div class="activity-config-row" data-id="${a.id}">
+    <div><span class="activity-field-label">Name</span><input type="text" value="${escapeHtml(a.name)}" onchange="updateActivity('${a.id}','name',this.value)"></div>
+    <div><span class="activity-field-label">Category</span><input type="text" value="${escapeHtml(a.category)}" onchange="updateActivity('${a.id}','category',this.value)"></div>
+    <div><span class="activity-field-label">Min. time</span><select onchange="updateActivity('${a.id}','durationMin',parseInt(this.value))">
+      ${[5, 15, 30, 60].map(m => `<option value="${m}" ${a.durationMin === m ? 'selected' : ''}>${m}m+</option>`).join('')}
+    </select></div>
+    <div><span class="activity-field-label">Priority</span><input type="number" min="1" max="10" value="${a.priority}" onchange="updateActivity('${a.id}','priority',parseFloat(this.value)||1)"></div>
+    <button class="btn-ghost" onclick="deleteActivity('${a.id}')" style="margin-top:6px">Delete</button>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;padding:0 0 12px;font-size:0.75rem;color:var(--text-3);flex-wrap:wrap">
+    <span>Priority drops after</span>
+    <input type="date" style="width:150px;padding:4px 8px" value="${a.priorityUntil || ''}" onchange="updateActivity('${a.id}','priorityUntil',this.value || null)">
+    <span>to</span>
+    <input type="number" min="1" max="10" style="width:60px;padding:4px 8px" value="${a.priorityAfter != null ? a.priorityAfter : ''}" onchange="updateActivity('${a.id}','priorityAfter',this.value ? parseFloat(this.value) : null)">
+    <span style="margin-left:auto">effective now: ${effectivePriority(a)}</span>
+  </div>`;
+}
+
+function renderTodayActivities() {
+  appData = loadData();
+  const container = document.getElementById('todayActivitiesContainer');
+  const activities = appData.tracker.activities;
+  let html = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+    <div style="font-size:0.78rem;color:var(--text-3)">${activities.length} activit${activities.length === 1 ? 'y' : 'ies'} &middot; used by the free-time suggestion engine</div>
+    <button class="btn" onclick="addActivity()">+ Add activity</button>
+  </div>
+  <div class="form-panel">
+    <div class="activity-config-row activity-config-header" style="font-size:0.7rem;color:var(--text-3);text-transform:uppercase;letter-spacing:0.06em;border-bottom:1px solid var(--border)">
+      <div>Name</div><div>Category</div><div>Min. time</div><div>Priority</div><div></div>
+    </div>`;
+  html += activities.map(a => activityRowHTML(a)).join('');
+  html += `</div>`;
+  container.innerHTML = html;
+}
+
+function updateActivity(id, field, value) {
+  const a = appData.tracker.activities.find(x => x.id === id);
+  if (!a) return;
+  a[field] = value;
+  saveData(appData);
+}
+
+function addActivity() {
+  appData.tracker.activities.push({ id: uid(), name: 'New activity', category: 'General', durationMin: 15, priority: 5, priorityUntil: null, priorityAfter: null });
+  saveData(appData);
+  renderTodayActivities();
+}
+
+function deleteActivity(id) {
+  if (!confirm('Delete this activity?')) return;
+  appData.tracker.activities = appData.tracker.activities.filter(a => a.id !== id);
+  saveData(appData);
+  renderTodayActivities();
+}
+
+function showTodaySubTab(name, btn) {
+  document.querySelectorAll('.today-subtab').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('#todaySegControl .seg-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('todaysubtab-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (name === 'log') renderTodayLog();
+  if (name === 'weekly') renderTodayWeekly();
+  if (name === 'activities') renderTodayActivities();
+}
+
 // ====== TABS ======
 function showTab(name, btn) {
   document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
   document.getElementById('tab-' + name).classList.add('active');
   if (btn) btn.classList.add('active');
+  if (name === 'today') renderTodayLog();
   if (name === 'overview') renderOverview();
   if (name === 'update') renderDailyUpdate();
   if (name === 'stats') renderStats();
@@ -1891,10 +2442,18 @@ function sendQuick(text) {
 
 // ====== INIT ======
 document.addEventListener('DOMContentLoaded', () => {
+  renderTodayLog();
+  startTodayTicker();
   renderOverview();
   const apiKeyEl = document.getElementById('apiKeyInput');
   if (apiKeyEl && appData.settings.anthropicKey) apiKeyEl.value = appData.settings.anthropicKey;
 });
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
 </script>
 </body>
 </html>
